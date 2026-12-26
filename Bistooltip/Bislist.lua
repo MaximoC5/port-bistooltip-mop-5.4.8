@@ -528,14 +528,15 @@ local function drawFooter()
     footerGroup = AceGUI:Create("SimpleGroup")
     footerGroup:SetLayout("Table")
     footerGroup:SetUserData("table", {
-        columns = { 146, 78, 84 },
+        columns = { 146, 80, 88 },
         space = 8,
         alignV = "middle"
     })
-    footerGroup:SetWidth(324)
+    footerGroup:SetWidth(330)
     footerGroup:SetHeight(28)
 
     sourceDropdown = AceGUI:Create("Dropdown")
+    sourceDropdown:SetWidth(146)
     sourceDropdown:SetList(Bistooltip_source_to_name, Bistooltip_source_order)
     sourceDropdown:SetValue(BistooltipAddon.db.char.data_source)
     sourceDropdown:SetCallback("OnValueChanged", function(_, _, key)
@@ -545,6 +546,7 @@ local function drawFooter()
     flattenDropdown(sourceDropdown)
 
     local reloadBtn = AceGUI:Create("Button")
+    reloadBtn:SetWidth(80)
     reloadBtn:SetText("Reload")
     reloadBtn:SetCallback("OnClick", function()
         BistooltipAddon:changeSpec(BistooltipAddon.db.char.data_source)
@@ -552,6 +554,7 @@ local function drawFooter()
     footerGroup:AddChild(reloadBtn)
 
     statsToggleBtn = AceGUI:Create("Button")
+    statsToggleBtn:SetWidth(88)
     local function updateStatsBtnText()
         if not statsToggleBtn then return end
         local shown = BistooltipAddon.IsStatsPanelShown and BistooltipAddon:IsStatsPanelShown()
@@ -576,12 +579,16 @@ local function drawFooter()
     end)
 
     footerGroup.frame:SetParent(anchor)
+    footerGroup.frame:SetFrameStrata(anchor:GetFrameStrata())
+    footerGroup.frame:SetFrameLevel(anchor:GetFrameLevel() + 1)
     footerGroup.frame:ClearAllPoints()
     footerGroup.frame:SetPoint("BOTTOM", anchor, "BOTTOM", 0, 34)
     footerGroup.frame:Show()
     footerGroup:DoLayout()
 
     urlBox.frame:SetParent(anchor)
+    urlBox.frame:SetFrameStrata(anchor:GetFrameStrata())
+    urlBox.frame:SetFrameLevel(anchor:GetFrameLevel() + 1)
     urlBox.frame:ClearAllPoints()
     urlBox.frame:SetPoint("BOTTOM", anchor, "BOTTOM", 0, 4)
     urlBox.frame:Show()
