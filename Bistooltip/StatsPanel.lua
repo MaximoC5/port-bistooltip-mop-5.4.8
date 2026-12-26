@@ -77,6 +77,7 @@ local orig_status_shown = nil
 local orig_title_frame = nil
 local orig_title_mouse = nil
 local orig_movable = nil
+local closing_stats_panel = false
 
 -- Reusable child widget pools (avoids frame leaks on repeated refreshes)
 local font_strings = {}
@@ -638,15 +639,13 @@ local function unregisterStatEvents()
     end
 end
 
-function BistooltipAddon:CreateStatsPanel(mainFrame, className, specName)
-    BistooltipAddon:CloseStatsPanel()
-    if not (mainFrame and mainFrame.frame) then
-        return
+local function ensureSideWidget()
+    if side_widget then
+        return true
     end
-
-    parent_main_frame = mainFrame
-    active_class = className
-    active_spec = specName
+    if not (parent_main_frame and parent_main_frame.frame) then
+        return false
+    end
 
     side_widget = AceGUI:Create("Frame")
     side_widget:SetTitle("Stat Priority & Caps")
@@ -657,15 +656,18 @@ function BistooltipAddon:CreateStatsPanel(mainFrame, className, specName)
 
     local sf = side_widget.frame
     orig_movable = sf:IsMovable()
+    if sf._bistooltip_titleIcon then
+        sf._bistooltip_titleIcon:Hide()
+    end
     if sf.SetMinResize then
         sf:SetMinResize(200, 120)
     end
     sf:SetMovable(false)
-    sf:SetParent(mainFrame.frame)
-    sf:SetFrameStrata(mainFrame.frame:GetFrameStrata())
-    sf:SetFrameLevel(mainFrame.frame:GetFrameLevel())
+    sf:SetParent(parent_main_frame.frame)
+    sf:SetFrameStrata(parent_main_frame.frame:GetFrameStrata())
+    sf:SetFrameLevel(parent_main_frame.frame:GetFrameLevel())
     sf:ClearAllPoints()
-    sf:SetPoint("TOPLEFT", mainFrame.frame, "TOPRIGHT", 2, 0)
+    sf:SetPoint("TOPLEFT", parent_main_frame.frame, "TOPRIGHT", 2, 0)
 
     -- Disable dragging on side panel header so it stays anchored to main_frame
     if side_widget.titletext and side_widget.titletext.GetParent then
@@ -700,19 +702,40 @@ function BistooltipAddon:CreateStatsPanel(mainFrame, className, specName)
     else
         content_holder:SetParent(sf)
     end
+    content_holder:SetFrameStrata(sf:GetFrameStrata())
+    content_holder:SetFrameLevel(sf:GetFrameLevel() + 2)
     content_holder:ClearAllPoints()
     content_holder:SetPoint("TOPLEFT", sf, "TOPLEFT", PANEL_PADDING_X, -PANEL_TOP_OFFSET)
     content_holder:SetPoint("BOTTOMRIGHT", sf, "BOTTOMRIGHT", -PANEL_PADDING_X, PANEL_BOTTOM_PADDING)
     content_holder:Show()
 
-    registerStatEvents()
-    renderStatsContent()
+    return true
+end
+
+function BistooltipAddon:CreateStatsPanel(mainFrame, className, specName)
+    BistooltipAddon:CloseStatsPanel()
+    if not (mainFrame and mainFrame.frame) then
+        return
+    end
+
+    parent_main_frame = mainFrame
+    active_class = className
+    active_spec = specName
+
+    if not shouldShowStatsPanel() then
+        return
+    end
+
+    if ensureSideWidget() then
+        registerStatEvents()
+        renderStatsContent()
+    end
 end
 
 function BistooltipAddon:UpdateStatsPanel(className, specName)
     active_class = className
     active_spec = specName
-    if side_widget then
+    if side_widget and shouldShowStatsPanel() then
         renderStatsContent()
     end
 end
@@ -721,7 +744,7 @@ function BistooltipAddon:SyncStatsPanelHeight(mainFrame)
     if mainFrame then
         parent_main_frame = mainFrame
     end
-    if side_widget then
+    if side_widget and shouldShowStatsPanel() then
         renderStatsContent()
     end
 end
@@ -732,8 +755,16 @@ function BistooltipAddon:ToggleStatsPanel()
     end
     local nextState = not shouldShowStatsPanel()
     BistooltipAddon.db.char.show_stats_panel = nextState
-    if side_widget then
-        renderStatsContent()
+    if nextState then
+        if ensureSideWidget() then
+            registerStatEvents()
+            renderStatsContent()
+        end
+    else
+        unregisterStatEvents()
+        if side_widget and side_widget.frame then
+            side_widget.frame:Hide()
+        end
     end
     return nextState
 end
@@ -743,6 +774,10 @@ function BistooltipAddon:IsStatsPanelShown()
 end
 
 function BistooltipAddon:CloseStatsPanel()
+    if closing_stats_panel then
+        return
+    end
+    closing_stats_panel = true
     unregisterStatEvents()
 
     if content_holder then
@@ -785,4 +820,5 @@ function BistooltipAddon:CloseStatsPanel()
     end
 
     parent_main_frame = nil
+    closing_stats_panel = false
 end

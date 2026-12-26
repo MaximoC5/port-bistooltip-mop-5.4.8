@@ -1,7 +1,7 @@
 ## Interface: 50400
 ## Title: BiS-Tooltip (MoP 5.4.8)
 ## Author: JDI, Idan (MoP 5.4.8 Port)
-## Version: 1.1.1
+## Version: 1.1.2
 ## Notes: BiS-Tooltip - In-game Best-in-Slot lists and item tooltips for Mists of Pandaria 5.4.8 (WoWSims, Wowhead & WoWTBC).
 ## SavedVariables: BisTooltipDB
 ## OptionalDeps: Ace3, DataStore, DataStore_Inventory

@@ -59,6 +59,9 @@ local checkmarks = {}
 local dropdownSyncInProgress = false
 local ESC_FRAME_NAME = "BisTooltipMainWindow"
 local resizingMainFrame = false
+local closingMainFrame = false
+local main_status_bg = nil
+local main_status_shown = nil
 
 local function flattenDropdown(dd)
     local f = dd and dd.dropdown
@@ -612,20 +615,25 @@ function BistooltipAddon:createMainFrame()
     if main_frame.frame.SetMinResize then
         main_frame.frame:SetMinResize(450, 400)
     end
-    main_frame.frame:SetScript("OnSizeChanged", function()
-        if resizingMainFrame or not spec_frame then
-            return
-        end
-        resizingMainFrame = true
-        adjustListHeight()
-        if BistooltipAddon.SyncStatsPanelHeight then
-            BistooltipAddon:SyncStatsPanelHeight(main_frame)
-        end
-        resizingMainFrame = false
-    end)
+    if main_frame.frame and not main_frame.frame._bistooltip_sizeHooked then
+        main_frame.frame._bistooltip_sizeHooked = true
+        main_frame.frame:HookScript("OnSizeChanged", function(self)
+            if resizingMainFrame or not spec_frame or not main_frame or main_frame.frame ~= self then
+                return
+            end
+            resizingMainFrame = true
+            adjustListHeight()
+            if BistooltipAddon.SyncStatsPanelHeight then
+                BistooltipAddon:SyncStatsPanelHeight(main_frame)
+            end
+            resizingMainFrame = false
+        end)
+    end
 
-    main_frame:SetCallback("OnClose", function()
-        BistooltipAddon:closeMainFrame()
+    main_frame:SetCallback("OnClose", function(widget)
+        if main_frame == widget then
+            BistooltipAddon:closeMainFrame()
+        end
     end)
 
     if main_frame.frame then
@@ -645,8 +653,8 @@ function BistooltipAddon:createMainFrame()
 
         if not f._bistooltip_escHooked then
             f._bistooltip_escHooked = true
-            f:HookScript("OnHide", function()
-                if main_frame then
+            f:HookScript("OnHide", function(self)
+                if main_frame and main_frame.frame == self then
                     BistooltipAddon:closeMainFrame()
                 end
             end)
@@ -657,9 +665,13 @@ function BistooltipAddon:createMainFrame()
     main_frame:SetTitle(BistooltipAddon.AddonNameAndVersion)
     main_frame:SetStatusText("")
 
+    main_status_bg = nil
+    main_status_shown = nil
     if main_frame.statustext and main_frame.statustext.GetParent then
         local statusbg = main_frame.statustext:GetParent()
         if statusbg and statusbg.Hide then
+            main_status_bg = statusbg
+            main_status_shown = statusbg:IsShown()
             statusbg:Hide()
         end
     end
@@ -705,19 +717,30 @@ function BistooltipAddon:createMainFrame()
 end
 
 function BistooltipAddon:closeMainFrame()
+    if closingMainFrame then
+        return
+    end
+    closingMainFrame = true
+
+    local widget = main_frame
+    main_frame = nil
+    spec_frame = nil
+    classDropdown = nil
+    specDropdown = nil
+    phaseDropDown = nil
+    sourceDropdown = nil
+    closeButton = nil
+    statsToggleBtn = nil
+
+    if _G[ESC_FRAME_NAME] == (widget and widget.frame) then
+        _G[ESC_FRAME_NAME] = nil
+    end
+
     if BistooltipAddon.CloseStatsPanel then
         BistooltipAddon:CloseStatsPanel()
     end
-    if main_frame then
-        local widget = main_frame
-        main_frame = nil
-        spec_frame = nil
-        classDropdown = nil
-        specDropdown = nil
-        phaseDropDown = nil
-        sourceDropdown = nil
-        closeButton = nil
-        statsToggleBtn = nil
+
+    if widget then
         clearCheckMarks()
         if footerGroup then
             AceGUI:Release(footerGroup)
@@ -730,14 +753,23 @@ function BistooltipAddon:closeMainFrame()
         if BistooltipAddon.ClearPendingItemFrames then
             BistooltipAddon:ClearPendingItemFrames()
         end
-        if widget.frame then
-            widget.frame:SetScript("OnSizeChanged", nil)
+        if main_status_bg and main_status_shown then
+            main_status_bg:Show()
         end
-        if widget.ReleaseChildren then
-            widget:ReleaseChildren()
+        main_status_bg = nil
+        main_status_shown = nil
+        if widget.frame then
+            if widget.frame._bistooltip_titleIcon then
+                widget.frame._bistooltip_titleIcon:Hide()
+            end
+            if widget.frame.SetMinResize then
+                widget.frame:SetMinResize(400, 200)
+            end
         end
         AceGUI:Release(widget)
     end
+
+    closingMainFrame = false
 end
 
 function BistooltipAddon:initBislists()
