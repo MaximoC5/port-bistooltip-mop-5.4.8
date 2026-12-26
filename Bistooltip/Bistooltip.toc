@@ -1,0 +1,32 @@
+## Interface: 50400
+## Title: BiS-Tooltip (MoP 5.4.8)
+## Author: JDI, Idan (MoP 5.4.8 Port)
+## Version: 5.4.8-1.1
+## Notes: BiS-Tooltip - In-game Best-in-Slot lists and item tooltips for Mists of Pandaria 5.4.8 (WoWSims, Wowhead & WoWTBC).
+## SavedVariables: BisTooltipDB
+## OptionalDeps: Ace3, DataStore, DataStore_Inventory
+
+Libs\LibStub\LibStub.lua
+Libs\LibParse\LibParse.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+Libs\AceAddon-3.0\AceAddon-3.0.xml
+Libs\AceEvent-3.0\AceEvent-3.0.xml
+Libs\AceDB-3.0\AceDB-3.0.xml
+Libs\AceDBOptions-3.0\AceDBOptions-3.0.xml
+Libs\AceConsole-3.0\AceConsole-3.0.xml
+Libs\AceGUI-3.0\AceGUI-3.0.xml
+Libs\AceConfig-3.0\AceConfig-3.0.xml
+Libs\LibDataBroker\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+
+Loot_Sources.lua
+Bistooltip_classes.lua
+Bistooltip_faction.lua
+Bistooltip_horde_to_ali.lua
+Bistooltip_WoWSims_bislists.lua
+Bistooltip_wh_bislists.lua
+Bistooltip_wowtbc_bislists.lua
+Core.lua
+Bislist.lua
+Config.lua
+Bistooltip.lua
