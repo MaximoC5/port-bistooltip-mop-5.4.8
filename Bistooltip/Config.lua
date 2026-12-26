@@ -29,7 +29,8 @@ local db_defaults = {
         highlight_spec = {},
         data_source = "wowsims",
         minimap_icon = true,
-        tooltip_with_ctrl = false
+        tooltip_with_ctrl = false,
+        show_stats_panel = true
     }
 }
 

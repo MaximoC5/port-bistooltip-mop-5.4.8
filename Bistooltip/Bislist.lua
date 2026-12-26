@@ -23,6 +23,7 @@ local sourceDropdown = nil
 local urlBox = nil
 local footerGroup = nil
 local closeButton = nil
+local statsToggleBtn = nil
 
 local chatCommandRegistered = false
 
@@ -280,10 +281,16 @@ local function drawSpecData()
         msg:SetColor(0.75, 0.75, 0.75)
         msg:SetFullWidth(true)
         spec_frame:AddChild(msg)
+        if BistooltipAddon.UpdateStatsPanel then
+            BistooltipAddon:UpdateStatsPanel(class, spec)
+        end
         return
     end
     for _, slot in ipairs(slots) do
         drawItemSlot(slot)
+    end
+    if BistooltipAddon.UpdateStatsPanel then
+        BistooltipAddon:UpdateStatsPanel(class, spec)
     end
 end
 
@@ -521,11 +528,11 @@ local function drawFooter()
     footerGroup = AceGUI:Create("SimpleGroup")
     footerGroup:SetLayout("Table")
     footerGroup:SetUserData("table", {
-        columns = { 150, 90 },
+        columns = { 146, 78, 84 },
         space = 8,
         alignV = "middle"
     })
-    footerGroup:SetWidth(248)
+    footerGroup:SetWidth(324)
     footerGroup:SetHeight(28)
 
     sourceDropdown = AceGUI:Create("Dropdown")
@@ -543,6 +550,21 @@ local function drawFooter()
         BistooltipAddon:changeSpec(BistooltipAddon.db.char.data_source)
     end)
     footerGroup:AddChild(reloadBtn)
+
+    statsToggleBtn = AceGUI:Create("Button")
+    local function updateStatsBtnText()
+        if not statsToggleBtn then return end
+        local shown = BistooltipAddon.IsStatsPanelShown and BistooltipAddon:IsStatsPanelShown()
+        statsToggleBtn:SetText(shown and "Stats <<" or "Stats >>")
+    end
+    updateStatsBtnText()
+    statsToggleBtn:SetCallback("OnClick", function()
+        if BistooltipAddon.ToggleStatsPanel then
+            BistooltipAddon:ToggleStatsPanel()
+        end
+        updateStatsBtnText()
+    end)
+    footerGroup:AddChild(statsToggleBtn)
 
     urlBox = AceGUI:Create("EditBox")
     urlBox:SetWidth(330)
@@ -589,6 +611,9 @@ function BistooltipAddon:createMainFrame()
         end
         resizingMainFrame = true
         adjustListHeight()
+        if BistooltipAddon.SyncStatsPanelHeight then
+            BistooltipAddon:SyncStatsPanelHeight(main_frame)
+        end
         resizingMainFrame = false
     end)
 
@@ -666,9 +691,16 @@ function BistooltipAddon:createMainFrame()
     end
 
     adjustListHeight()
+
+    if BistooltipAddon.CreateStatsPanel then
+        BistooltipAddon:CreateStatsPanel(main_frame, class, spec)
+    end
 end
 
 function BistooltipAddon:closeMainFrame()
+    if BistooltipAddon.CloseStatsPanel then
+        BistooltipAddon:CloseStatsPanel()
+    end
     if main_frame then
         local widget = main_frame
         main_frame = nil
@@ -678,6 +710,7 @@ function BistooltipAddon:closeMainFrame()
         phaseDropDown = nil
         sourceDropdown = nil
         closeButton = nil
+        statsToggleBtn = nil
         clearCheckMarks()
         if footerGroup then
             AceGUI:Release(footerGroup)
